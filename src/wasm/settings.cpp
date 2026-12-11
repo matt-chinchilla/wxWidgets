@@ -4,6 +4,9 @@
 // Author:      Adam Hilss
 // Copyright:   (c) 2022 Adam Hilss
 // Licence:     LGPL v2
+// Modified by Circuit Center Inc on 2026-12-11: the drag thresholds (wxSYS_DRAG_X,
+//   wxSYS_DRAG_Y) answer -1, not supported, so an app takes its own tolerance; an
+//   answer of 0 made any pointer movement during a press a drag.
 /////////////////////////////////////////////////////////////////////////////
 
 #include "wx/wxprec.h"
@@ -152,10 +155,25 @@ wxFont wxSystemSettingsNative::GetFont(wxSystemFont WXUNUSED(index))
     return gs_fontDefault;
 }
 
-int wxSystemSettingsNative::GetMetric(wxSystemMetric WXUNUSED(index), const wxWindow* WXUNUSED(win))
+int wxSystemSettingsNative::GetMetric(wxSystemMetric index, const wxWindow* WXUNUSED(win))
 {
-    // TODO: implement
-    return 0;
+    switch (index)
+    {
+        // The distance a pressed pointer must move before the press is a
+        // drag. The browser has no such setting, so answer -1 (not
+        // supported) and let the app use its own tolerance: an answer of 0
+        // made a press that moved a single pixel a drag, so a click with the
+        // slightest hand movement never reached a tool as a click (KiCad's
+        // router started no track and the press went to the selection tool's
+        // box). KiCad's TOOL_DISPATCHER falls back to its own threshold on -1.
+        case wxSYS_DRAG_X:
+        case wxSYS_DRAG_Y:
+            return -1;
+
+        default:
+            // TODO: implement
+            return 0;
+    }
 }
 
 bool wxSystemSettingsNative::HasFeature(wxSystemFeature index)
