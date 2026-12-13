@@ -1282,7 +1282,12 @@ if (typeof navigator !== 'undefined') {
   var nextContextId = 0;
   var contextMap = new Map();
 
-  var createOffscreenContext = function (width, height) {
+  // readBack: the canvas of a memory DC's bitmap. Its pixels are read back to C++ by
+  // getBitmapData (wxBitmapRefData::SyncToCpp) nearly every time one is drawn (each toolbar
+  // icon, each color swatch), and a read from an accelerated canvas waits for the GPU each
+  // time: a frame's start spent 0.1 to 0.2 s there (build T20). Such a canvas is kept in
+  // memory (willReadFrequently).
+  var createOffscreenContext = function (width, height, readBack) {
     var canvas = null;
 
     if (typeof OffscreenCanvas !== 'undefined') {
@@ -1294,7 +1299,7 @@ if (typeof navigator !== 'undefined') {
     }
 
     if (canvas !== null) {
-        var ctx = canvas.getContext('2d');
+        var ctx = readBack ? canvas.getContext('2d', { willReadFrequently: true }) : canvas.getContext('2d');
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         ctx.imageSmoothingEnabled = false;
@@ -1539,7 +1544,7 @@ if (typeof navigator !== 'undefined') {
     var contextId = nextContextId++;
     var bitmap = bitmapMap.get(bitmapId);
 
-    var ctx = createOffscreenContext(bitmap.width, bitmap.height);
+    var ctx = createOffscreenContext(bitmap.width, bitmap.height, true);
 
     ctx.x = 0;
     ctx.y = 0;
